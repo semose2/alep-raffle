@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  name      String?
+  createdAt DateTime @default(now())
+  accounts  Account[]
+  sessions  Session[]
+  attends   Attendance[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  name      String
+  start     DateTime
+  end       DateTime
+  slots     Slot[]
+  createdAt DateTime @default(now())
+}
+
+model Slot {
+  id        String   @id @default(cuid())
+  eventId   String
+  name      String
+  start     DateTime
+  end       DateTime
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  attends   Attendance[]
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  userId    String
+  slotId    String
+  checkedAt DateTime @default(now())
+  ip        String?
+  ua        String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slot      Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slotId])
+}
+
+model UsedToken {
+  nonce    String   @id
+  slotId   String
+  issuedAt DateTime @default(now())
+  slot     Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+}
